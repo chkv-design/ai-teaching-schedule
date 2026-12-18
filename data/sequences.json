@@ -1,0 +1,51 @@
+[
+  {
+    "id": "s3-cl-db-python",
+    "subject": "CL – Database & Python (S.3)",
+    "form": 3,
+    "notes": "Based on S3_Teaching Schedule_2026-2027_S.xlsx (28 core periods + revision)",
+    "items": [
+      { "id": "db1", "title": "DB1", "periods": 1, "kind": "lesson", "code": "DB" },
+      { "id": "db2", "title": "DB2", "periods": 1, "kind": "lesson", "code": "DB" },
+      { "id": "db3", "title": "DB3", "periods": 1, "kind": "lesson", "code": "DB" },
+      { "id": "db4", "title": "DB4", "periods": 2, "kind": "lesson", "code": "DB" },
+      { "id": "db5", "title": "DB5", "periods": 3, "kind": "lesson", "code": "DB" },
+      { "id": "db-ws", "title": "DB4-5 WS", "periods": 1, "kind": "worksheet", "code": "DB" },
+      { "id": "db-supp", "title": "DB4-5 Supp ex (as home practise)", "periods": 1, "kind": "worksheet", "code": "DB", "note": "Home practice" },
+      { "id": "py1", "title": "Python Ch.1", "periods": 6, "kind": "lesson", "code": "PY", "homework": { "title": "Python Assignment 1", "dueAfterPeriods": 4 } },
+      { "id": "py2", "title": "Python Ch.2", "periods": 6, "kind": "lesson", "code": "PY", "note": "Removed while loop" },
+      { "id": "py3", "title": "Python Ch.3", "periods": 6, "kind": "lesson", "code": "PY", "homework": { "title": "Python Assignment 2 (List)", "dueAfterPeriods": 4 } },
+      { "id": "rev", "title": "Revision", "periods": 6, "kind": "revision", "code": "REV" }
+    ]
+  },
+  {
+    "id": "s2-cl-standard",
+    "subject": "CL – Computer Literacy (S.2)",
+    "form": 2,
+    "notes": "Year-long S.2 curriculum template (Spreadsheets, Web Design, Scratch/Coding & Cyber Safety)",
+    "items": [
+      { "id": "s2-u1", "title": "Unit 1: Computer Systems & Networks", "periods": 4, "kind": "lesson", "code": "U1" },
+      { "id": "s2-u2", "title": "Unit 2: Spreadsheet Formulas & Charts", "periods": 6, "kind": "lesson", "code": "SS", "homework": { "title": "Spreadsheet Task 1", "dueAfterPeriods": 3 } },
+      { "id": "s2-t1-rev", "title": "Term 1 Revision", "periods": 2, "kind": "revision", "code": "REV" },
+      { "id": "s2-u3", "title": "Unit 3: HTML & CSS Basics", "periods": 8, "kind": "lesson", "code": "WEB", "homework": { "title": "Mini Website Project", "dueAfterPeriods": 6 } },
+      { "id": "s2-u4", "title": "Unit 4: Coding & Logic", "periods": 8, "kind": "lesson", "code": "CODE" },
+      { "id": "s2-u5", "title": "Unit 5: Information Literacy & AI Ethics", "periods": 4, "kind": "lesson", "code": "AI" },
+      { "id": "s2-t2-rev", "title": "Final Exam Revision", "periods": 4, "kind": "revision", "code": "REV" }
+    ]
+  },
+  {
+    "id": "s1-cl-standard",
+    "subject": "CL – Computer Literacy (S.1)",
+    "form": 1,
+    "notes": "Year-long S.1 curriculum template (Digital Citizenship, Productivity, Block Coding & Media)",
+    "items": [
+      { "id": "s1-u1", "title": "Unit 1: School IT Accounts & Digital Citizenship", "periods": 3, "kind": "lesson", "code": "DC" },
+      { "id": "s1-u2", "title": "Unit 2: Word Processing & Formatting", "periods": 6, "kind": "lesson", "code": "DOC" },
+      { "id": "s1-u3", "title": "Unit 3: Presentation Design", "periods": 5, "kind": "lesson", "code": "PPT", "homework": { "title": "Slide Deck Task", "dueAfterPeriods": 3 } },
+      { "id": "s1-t1-rev", "title": "Term 1 Revision", "periods": 2, "kind": "revision", "code": "REV" },
+      { "id": "s1-u4", "title": "Unit 4: Micro:bit & Block Coding", "periods": 10, "kind": "lesson", "code": "MB" },
+      { "id": "s1-u5", "title": "Unit 5: Image Editing & Multimedia", "periods": 6, "kind": "lesson", "code": "MM" },
+      { "id": "s1-t2-rev", "title": "Final Exam Revision", "periods": 4, "kind": "revision", "code": "REV" }
+    ]
+  }
+]
