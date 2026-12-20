@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 import { describe, it, expect } from 'vitest';
 import { buildAcademicCalendar, summarizeCalendar, isTeachingDayForForm } from '@/lib/calendar-engine';
 import { parseTimetableWorkbook } from '@/lib/timetable-parser';
-import { generateSchedule, detectTeacherConflicts, expandSequence, formatCompactPeriods } from '@/lib/schedule-engine';
+import { generateSchedule, detectTeacherConflicts, expandSequence, formatCompactPeriods, formatPeriodSlots } from '@/lib/schedule-engine';
 import { exportScheduleWorkbook, exportTemplateWorkbook } from '@/lib/excel-exporter';
 import type { CalendarSource, ScheduleConfig, SubjectSequence } from '@/lib/types';
 
@@ -186,6 +186,34 @@ describe('Schedule Engine', () => {
       { date: '2026-09-08', classId: '3A', lesson: 3, slotIndex: 5, source: 'timetable', status: 'planned', unit: units[4] },
     ]);
     expect(label3).toBe('PY1-3');
+  });
+
+  it('formats lesson timeslots cleanly (Period 1, Period 8–9, Period 2, 7, Return)', () => {
+    expect(
+      formatPeriodSlots([
+        { date: '2026-09-07', classId: '3A', lesson: 1, slotIndex: 1, source: 'timetable', status: 'planned' },
+      ])
+    ).toBe('Period 1');
+
+    expect(
+      formatPeriodSlots([
+        { date: '2026-09-07', classId: '3A', lesson: 8, slotIndex: 1, source: 'timetable', status: 'planned' },
+        { date: '2026-09-07', classId: '3A', lesson: 9, slotIndex: 2, source: 'timetable', status: 'planned' },
+      ])
+    ).toBe('Period 8–9');
+
+    expect(
+      formatPeriodSlots([
+        { date: '2026-09-07', classId: '3A', lesson: 2, slotIndex: 1, source: 'timetable', status: 'planned' },
+        { date: '2026-09-07', classId: '3A', lesson: 7, slotIndex: 2, source: 'timetable', status: 'planned' },
+      ])
+    ).toBe('Period 2, 7');
+
+    expect(
+      formatPeriodSlots([
+        { date: '2026-09-07', classId: '3A', lesson: 10, slotIndex: 1, source: 'added', status: 'planned' },
+      ])
+    ).toBe('Return');
   });
 });
 

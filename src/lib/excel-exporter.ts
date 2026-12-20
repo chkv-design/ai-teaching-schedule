@@ -12,6 +12,7 @@ import type {
   SubjectSequence,
 } from './types';
 import { summarizeCalendar } from './calendar-engine';
+import { formatPeriodSlots } from './schedule-engine';
 import { formatShortDate, getMondayOfWeek, WEEKDAY_SHORT, eachDateISO, isWithinRange } from './date-utils';
 
 export interface ExportOptions {
@@ -459,8 +460,9 @@ function addTermCalendarSheet(
         if (sd.type === 'holiday' || sd.type === 'no-lesson') {
           text = sd.label ?? (sd.type === 'holiday' ? 'Holiday' : 'No Lesson');
         } else if (entry && entry.periods.length > 0) {
+          const slotLabel = formatPeriodSlots(entry.periods);
           const pPrefix = entry.periods.length > 1 ? `(${entry.periods.length}) ` : '';
-          text = `${pPrefix}${entry.label}`;
+          text = slotLabel ? `${slotLabel}\n${pPrefix}${entry.label}` : `${pPrefix}${entry.label}`;
           if (entry.notes.length > 0) {
             classNotes.push(`${formatShortDate(sd.date)}: ${entry.notes.join(', ')}`);
           }
@@ -482,7 +484,7 @@ function addTermCalendarSheet(
       const nCell = classRow.getCell(7);
       nCell.value = Array.from(new Set(classNotes)).join('; ');
       styleCell(nCell, { size: 8 });
-      classRow.height = 20;
+      classRow.height = 30;
       r++;
     }
 
@@ -579,7 +581,7 @@ function addClassDetailSheet(
       : '—';
 
     const lessonNums = entry?.periods.length
-      ? entry.periods.map((p) => (p.source === 'added' ? `Add` : `L${p.lesson}`)).join(', ')
+      ? formatPeriodSlots(entry.periods)
       : '—';
 
     let content = entry?.label ?? '';

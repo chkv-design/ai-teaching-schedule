@@ -17,7 +17,7 @@ import type {
   SchoolDay,
   SlotOverride,
 } from '@/lib/types';
-import type { TeacherConflict } from '@/lib/schedule-engine';
+import { formatPeriodSlots, type TeacherConflict } from '@/lib/schedule-engine';
 import { formatShortDate, getMondayOfWeek, isWithinRange, WEEKDAY_SHORT } from '@/lib/date-utils';
 
 export interface PreviewScheduleData {
@@ -379,6 +379,9 @@ export default function SchedulePreview({
                               rowNotes.push(`${formatShortDate(d.date)}: ${entry.notes.join(', ')}`);
                             }
                             const isHolidayOrNoLesson = d.type === 'holiday' || d.type === 'no-lesson';
+                            const slotLabel = !isHolidayOrNoLesson && entry?.periods.length
+                              ? formatPeriodSlots(entry.periods)
+                              : '';
                             const cellText = isHolidayOrNoLesson
                               ? d.label ?? d.type
                               : entry?.periods.length
@@ -396,10 +399,17 @@ export default function SchedulePreview({
                                 } ${getCellStyle(d, entry, anns)}`}
                                 title={entry?.detail || d.label || 'Click to override'}
                               >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="truncate font-medium">{cellText}</span>
+                                <div className="flex items-start justify-between gap-1">
+                                  <div className="min-w-0">
+                                    {slotLabel && (
+                                      <div className="text-[10px] font-semibold text-blue-700 leading-tight">
+                                        {slotLabel}
+                                      </div>
+                                    )}
+                                    <div className="truncate font-medium">{cellText}</div>
+                                  </div>
                                   {!isHolidayOrNoLesson && (
-                                    <Edit3 className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
+                                    <Edit3 className="mt-0.5 h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
                                   )}
                                 </div>
                               </td>
@@ -464,10 +474,8 @@ export default function SchedulePreview({
                       <td className="whitespace-nowrap px-2 py-1.5">
                         {d.cycleDay ? `${WEEKDAY_SHORT[d.cycleDay.weekday]} ${d.cycleDay.week}` : '—'}
                       </td>
-                      <td className="px-2 py-1.5">
-                        {entry?.periods.length
-                          ? entry.periods.map((p) => (p.source === 'added' ? 'Add' : `L${p.lesson}`)).join(', ')
-                          : '—'}
+                      <td className="whitespace-nowrap px-2 py-1.5">
+                        {entry?.periods.length ? formatPeriodSlots(entry.periods) : '—'}
                       </td>
                       <td className="px-3 py-1.5 font-semibold">
                         {entry?.label || (isSpecial ? d.label : '')}

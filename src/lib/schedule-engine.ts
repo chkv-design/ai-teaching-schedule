@@ -125,6 +125,43 @@ export function formatDetailPeriods(periods: ScheduledPeriod[]): string {
 }
 
 /**
+ * Format the lesson timeslot(s) on a day, e.g.:
+ *  - [lesson 1]       -> "Period 1"
+ *  - [lesson 8, 9]    -> "Period 8–9"
+ *  - [lesson 2, 7]    -> "Period 2, 7"
+ *  - [added]          -> "Return Lesson"
+ */
+export function formatPeriodSlots(periods: ScheduledPeriod[]): string {
+  if (periods.length === 0) return '';
+  const ttLessons = Array.from(
+    new Set(periods.filter((p) => p.source === 'timetable').map((p) => p.lesson))
+  ).sort((a, b) => a - b);
+  const addedCount = periods.filter((p) => p.source === 'added').length;
+
+  const ranges: string[] = [];
+  let i = 0;
+  while (i < ttLessons.length) {
+    const start = ttLessons[i];
+    let end = start;
+    while (i + 1 < ttLessons.length && ttLessons[i + 1] === end + 1) {
+      end = ttLessons[i + 1];
+      i++;
+    }
+    ranges.push(start === end ? `${start}` : `${start}–${end}`);
+    i++;
+  }
+
+  const parts: string[] = [];
+  if (ranges.length > 0) {
+    parts.push(`Period ${ranges.join(', ')}`);
+  }
+  if (addedCount > 0) {
+    parts.push(addedCount > 1 ? `Return ×${addedCount}` : 'Return');
+  }
+  return parts.join(' + ');
+}
+
+/**
  * Core schedule generator.
  * Walks every calendar date in each class's assignment window, extracts timetabled periods
  * (applying adjustments & slot overrides), places fixed-date items first, then fills
