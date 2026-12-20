@@ -70,9 +70,9 @@ describe('Timetable Parser (S1-S3_CL_Lessons_Timetable_2026-2027.xlsx)', () => {
     expect(Object.keys(tt.classes)).toHaveLength(18);
 
     const expectedCounts: Record<string, number> = {
-      '1A': 5, '1B': 4, '1C': 4, '1D': 4, '1E': 4, '1F': 4,
-      '2A': 4, '2B': 2, '2C': 4, '2D': 4, '2E': 4, '2F': 4,
-      '3A': 6, '3B': 7, '3C': 6, '3D': 0, '3E': 0, '3F': 0,
+      '1A': 4, '1B': 4, '1C': 4, '1D': 4, '1E': 4, '1F': 4,
+      '2A': 4, '2B': 4, '2C': 4, '2D': 4, '2E': 4, '2F': 4,
+      '3A': 6, '3B': 6, '3C': 6, '3D': 0, '3E': 0, '3F': 0,
     };
 
     for (const [cid, count] of Object.entries(expectedCounts)) {
