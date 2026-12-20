@@ -47,10 +47,9 @@ function parseQuickPaste(raw: string): LessonItem[] {
     else if (lower.includes('ws') || lower.includes('worksheet') || lower.includes('supp')) kind = 'worksheet';
     else if (lower.includes('assign') || lower.includes('hw')) kind = 'assignment';
 
-    // Guess short code (e.g. "DB" for DB1, "PY" for Python)
+    // Guess short code only for unnumbered multi-lesson series (avoid clobbering DB1, DB4, etc.)
     let code: string | undefined;
-    if (/^db/i.test(title)) code = 'DB';
-    else if (/^py/i.test(title)) code = 'PY';
+    if (/^python/i.test(title)) code = 'PY';
     else if (/^rev/i.test(title)) code = 'REV';
 
     return {

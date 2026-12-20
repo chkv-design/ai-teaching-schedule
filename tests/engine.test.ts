@@ -235,6 +235,40 @@ describe('Schedule Engine', () => {
       ])
     ).toBe('Return');
   });
+
+  it('preserves exact multi-period DB4 (2p) and DB5 (3p) labels across double lessons', async () => {
+    const calendar = buildAcademicCalendar(calendarSource);
+    const timetable = await parseTimetableWorkbook(fs.readFileSync(TIMETABLE_PATH));
+    const s3Seq = sequences.find((s) => s.id === 's3-cl-db-python')!;
+
+    const config: ScheduleConfig = {
+      schemaVersion: 1,
+      name: 'S3 Term 2 DB Check',
+      form: 3,
+      subjectCode: 'CL',
+      calendarId: '2026-2027',
+      timetableId: 'default',
+      assignments: [
+        { classId: '3A', sequenceId: s3Seq.id, start: '2027-01-18', end: '2027-03-05' },
+      ],
+      sequences: [s3Seq],
+      annotations: [],
+      overrides: [],
+      options: { fillerLabel: 'Revision / Buffer', autoNoHomework: true, autoRevisionBeforeExam: 2 },
+    };
+
+    const generated = generateSchedule(config, calendar, timetable);
+    const s3a = generated.classes[0];
+    const byDate = new Map(s3a.entries.map((e) => [e.date, e.label]));
+
+    expect(byDate.get('2027-01-21')).toBe('DB1');
+    expect(byDate.get('2027-01-26')).toBe('DB2');
+    expect(byDate.get('2027-01-29')).toBe('DB3, DB4 (1/2)');
+    expect(byDate.get('2027-02-01')).toBe('DB4 (2/2), DB5 (1/3)');
+    expect(byDate.get('2027-02-16')).toBe('DB5 (2/3)');
+    expect(byDate.get('2027-02-19')).toBe('DB5 (3/3), DB4-5 WS');
+    expect(byDate.get('2027-02-22')).toBe('DB4-5 Supp, PY1');
+  });
 });
 
 describe('Excel Exporter', () => {

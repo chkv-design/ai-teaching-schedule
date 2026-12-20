@@ -103,8 +103,28 @@ export function formatCompactPeriods(periods: ScheduledPeriod[]): string {
       i = j;
     } else {
       const u = cur.unit;
-      parts.push(u.partCount > 1 ? `${u.title} (${u.partIndex}/${u.partCount})` : u.title);
-      i++;
+      // Group consecutive parts of the same uncoded multi-period item on the same day
+      const partNums: number[] = [u.partIndex];
+      let j = i + 1;
+      while (
+        j < periods.length &&
+        periods[j].status === 'planned' &&
+        !periods[j].unit?.code &&
+        periods[j].unit?.itemId === u.itemId
+      ) {
+        partNums.push(periods[j].unit!.partIndex);
+        j++;
+      }
+      if (u.partCount === 1) {
+        parts.push(u.title);
+      } else if (partNums.length === 1) {
+        parts.push(`${u.title} (${partNums[0]}/${u.partCount})`);
+      } else if (partNums[partNums.length - 1] - partNums[0] === partNums.length - 1) {
+        parts.push(`${u.title} (${partNums[0]}–${partNums[partNums.length - 1]}/${u.partCount})`);
+      } else {
+        parts.push(`${u.title} (${partNums.join(',')}/${u.partCount})`);
+      }
+      i = j;
     }
   }
 
