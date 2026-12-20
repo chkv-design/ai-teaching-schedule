@@ -11,12 +11,25 @@ export async function GET() {
     const root = process.cwd();
     const calendarPath = path.join(root, 'data', 'calendar-2026-2027.json');
     const sequencesPath = path.join(root, 'data', 'sequences.json');
-    const timetablePath = path.join(root, 'data', 'input', 'S1-S3_CL_Lessons_Timetable_2026-2027.xlsx');
+    const clTimetablePath = path.join(root, 'data', 'input', 'S1-S3_CL_Lessons_Timetable_2026-2027.xlsx');
+    const ictTimetablePath = path.join(root, 'data', 'input', 'S4-S6_ICT_Lessons_Timetable_2026-2027.xlsx');
 
     const calendar = JSON.parse(fs.readFileSync(calendarPath, 'utf-8')) as CalendarSource;
     const sequences = JSON.parse(fs.readFileSync(sequencesPath, 'utf-8')) as SubjectSequence[];
-    const timetableBuf = fs.readFileSync(timetablePath);
-    const timetable = await parseTimetableWorkbook(timetableBuf);
+    const clTimetable = await parseTimetableWorkbook(fs.readFileSync(clTimetablePath));
+
+    let timetable = clTimetable;
+    if (fs.existsSync(ictTimetablePath)) {
+      const ictTimetable = await parseTimetableWorkbook(fs.readFileSync(ictTimetablePath));
+      timetable = {
+        ...clTimetable,
+        subject: 'CL / ICT',
+        classes: {
+          ...clTimetable.classes,
+          ...ictTimetable.classes,
+        },
+      };
+    }
 
     return NextResponse.json({ calendar, timetable, sequences });
   } catch (err) {

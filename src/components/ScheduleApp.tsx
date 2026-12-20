@@ -29,6 +29,19 @@ import SchedulePreview, { type PreviewScheduleData } from './SchedulePreview';
 
 const CLASS_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
+function getClassesForForm(form: Form, timetable: TimetableSet | null): string[] {
+  if (form >= 4) {
+    const matched = timetable
+      ? Object.values(timetable.classes)
+          .filter((c) => c.form === form)
+          .map((c) => c.classId)
+          .sort()
+      : [];
+    return matched.length > 0 ? matched : [`S${form} ICT Block 1`, `S${form} ICT Block 2`];
+  }
+  return CLASS_LETTERS.map((l) => `${form}${l}`);
+}
+
 export default function ScheduleApp() {
   const [loadingDefaults, setLoadingDefaults] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -64,38 +77,45 @@ export default function ScheduleApp() {
   const configInputRef = useRef<HTMLInputElement>(null);
 
   const formClasses = useMemo(
-    () => CLASS_LETTERS.map((l) => `${form}${l}`),
-    [form]
+    () => getClassesForForm(form, timetable),
+    [form, timetable]
   );
 
   const activeSequence: SubjectSequence | undefined = sequencesByForm[form];
 
   // Build current ScheduleConfig
   const buildConfig = useCallback(
-    (overrideList: SlotOverride[] = overrides): ScheduleConfig | null => {
-      if (!activeSequence || !calendar) return null;
-      const targetClasses =
-        selectedClass === 'ALL' ? formClasses : [selectedClass];
+    (
+      overrideList: SlotOverride[] = overrides,
+      formOverride?: Form,
+      classOverride?: string
+    ): ScheduleConfig | null => {
+      const targetForm = formOverride ?? form;
+      const targetSeq = sequencesByForm[targetForm];
+      if (!targetSeq || !calendar) return null;
+      const allFormClasses = getClassesForForm(targetForm, timetable);
+      const selClass = classOverride ?? selectedClass;
+      const targetClasses = selClass === 'ALL' ? allFormClasses : [selClass];
       return {
         schemaVersion: 1,
-        name: `S.${form} ${activeSequence.subject}`,
-        form,
-        subjectCode: timetable?.subject ?? 'CL',
+        name: `S.${targetForm} ${targetSeq.subject}`,
+        form: targetForm,
+        subjectCode: targetForm >= 4 ? 'ICT' : 'CL',
         calendarId: calendar.schoolYear,
         timetableId: 'active',
         assignments: targetClasses.map((classId) => ({
           classId,
-          sequenceId: activeSequence.id,
+          sequenceId: targetSeq.id,
           start: startDate,
           end: endDate,
         })),
-        sequences: [activeSequence],
+        sequences: [targetSeq],
         annotations,
         overrides: overrideList,
         options,
       };
     },
-    [activeSequence, calendar, form, formClasses, selectedClass, startDate, endDate, timetable, annotations, overrides, options]
+    [sequencesByForm, calendar, form, selectedClass, startDate, endDate, timetable, annotations, overrides, options]
   );
 
   // Run preview via API
@@ -196,10 +216,14 @@ export default function ScheduleApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Switch form handler
-  const handleFormChange = (nextForm: Form) => {
+  // Switch form handler (auto-updates preview for the chosen form)
+  const handleFormChange = async (nextForm: Form) => {
     setForm(nextForm);
     setSelectedClass('ALL');
+    const nextCfg = buildConfig(overrides, nextForm, 'ALL');
+    if (nextCfg) {
+      await runPreview(undefined, undefined, nextCfg);
+    }
   };
 
   // Upload handlers
@@ -380,7 +404,7 @@ export default function ScheduleApp() {
                 Teaching Schedule Generator
               </h1>
               <p className="text-xs text-slate-500">
-                {calendar?.schoolYear ?? '2026–2027'} Academic Year · S.1 – S.3 Timetable &amp; Excel Exporter
+                {calendar?.schoolYear ?? '2026–2027'} Academic Year · S.1 – S.6 Timetable &amp; Excel Exporter
               </p>
             </div>
           </div>
@@ -468,13 +492,13 @@ export default function ScheduleApp() {
             <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               1. Form &amp; Class Selection
             </div>
-            <div className="flex items-center gap-2">
-              {([1, 2, 3] as Form[]).map((f) => (
+            <div className="grid grid-cols-6 gap-1.5">
+              {([1, 2, 3, 4, 5, 6] as Form[]).map((f) => (
                 <button
                   key={f}
                   type="button"
                   onClick={() => handleFormChange(f)}
-                  className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-lg py-1.5 text-xs font-semibold transition ${
                     form === f
                       ? 'bg-blue-600 text-white shadow-xs'
                       : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -490,12 +514,14 @@ export default function ScheduleApp() {
                 onChange={(e) => setSelectedClass(e.target.value)}
                 className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
               >
-                <option value="ALL">All S.{form} Classes ({formClasses.join(', ')})</option>
+                <option value="ALL">
+                  All S.{form} {form >= 4 ? 'ICT Blocks' : 'Classes'} ({formClasses.join(', ')})
+                </option>
                 {formClasses.map((cid) => {
                   const cnt = timetable?.classes[cid]?.periods.length ?? 0;
                   return (
                     <option key={cid} value={cid}>
-                      Class {cid} ({cnt} periods / 2-week cycle)
+                      {form >= 4 ? cid : `Class ${cid}`} ({cnt} periods / 2-week cycle)
                     </option>
                   );
                 })}

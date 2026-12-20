@@ -76,20 +76,25 @@ function parseTimeRange(raw: string): { startTime?: string; endTime?: string } {
 }
 
 /**
- * Detect the header row and map each day column (e.g. "Mon (A)", "Thur (B)").
- * Uses the explicit day-header row (Row 5 in S1-S3_CL_Lessons_Timetable_2026-2027.xlsx)
- * rather than the merged Week A / Week B banner above it, because the source file's
- * Row 4 merge is offset by one column.
+ * Detect one or more header rows on a sheet (supports both side-by-side Week A+B
+ * on a single row and stacked Week A + Week B tables on the same sheet).
  */
-function findHeaderLayout(ws: ExcelJS.Worksheet): {
+function findHeaderLayouts(ws: ExcelJS.Worksheet): {
   headerRow: number;
   lessonCol: number;
   timeMWCol?: number;
   timeTFCol?: number;
   dayCols: DayColumnMeta[];
-} | null {
-  const maxScanRow = Math.min(ws.rowCount, 12);
-  for (let r = 1; r <= maxScanRow; r++) {
+}[] {
+  const layouts: {
+    headerRow: number;
+    lessonCol: number;
+    timeMWCol?: number;
+    timeTFCol?: number;
+    dayCols: DayColumnMeta[];
+  }[] = [];
+
+  for (let r = 1; r <= ws.rowCount; r++) {
     const row = ws.getRow(r);
     const dayCols: DayColumnMeta[] = [];
     let lessonCol = 1;
@@ -116,10 +121,10 @@ function findHeaderLayout(ws: ExcelJS.Worksheet): {
     });
 
     if (dayCols.length >= 5) {
-      return { headerRow: r, lessonCol, timeMWCol, timeTFCol, dayCols };
+      layouts.push({ headerRow: r, lessonCol, timeMWCol, timeTFCol, dayCols });
     }
   }
-  return null;
+  return layouts;
 }
 
 /**
@@ -149,12 +154,13 @@ export async function parseTimetableWorkbook(
   let maxLesson = 9;
 
   wb.eachSheet((ws) => {
-    const name = ws.name.trim().toUpperCase();
-    const classMatch = name.match(/^([1-6])([A-Z])$/);
-    if (!classMatch) return;
+    const rawName = ws.name.trim();
+    const classMatch = rawName.match(/^([1-6])([A-Z])$/i);
+    const blockMatch = rawName.match(/^S([1-6])\s+(.+)$/i);
+    if (!classMatch && !blockMatch) return;
 
-    const form = Number(classMatch[1]) as Form;
-    const classId = `${form}${classMatch[2]}`;
+    const form = Number(classMatch ? classMatch[1] : blockMatch![1]) as Form;
+    const classId = classMatch ? `${form}${classMatch[2].toUpperCase()}` : rawName;
 
     // Extract school year from row 1 title if present
     const title = cellToString(ws.getCell(1, 1).value);
@@ -163,47 +169,50 @@ export async function parseTimetableWorkbook(
       detectedYear = yearMatch[1].replace(/\s+/g, '').replace('–', '-');
     }
 
-    const layout = findHeaderLayout(ws);
-    if (!layout) return;
+    const layouts = findHeaderLayouts(ws);
+    if (layouts.length === 0) return;
 
     const periods: ClassPeriod[] = [];
 
-    for (let r = layout.headerRow + 1; r <= ws.rowCount; r++) {
-      const lessonVal = cellToString(ws.getCell(r, layout.lessonCol).value);
-      if (!/^\d+$/.test(lessonVal)) {
-        // Stop once we hit notes/legend rows below the timetable grid
-        if (periods.length > 0 || r > layout.headerRow + 12) break;
-        continue;
-      }
-      const lesson = Number(lessonVal);
-      if (lesson > maxLesson) maxLesson = lesson;
+    for (let li = 0; li < layouts.length; li++) {
+      const layout = layouts[li];
+      const nextHeaderRow = layouts[li + 1]?.headerRow ?? ws.rowCount + 1;
 
-      const timeMW = layout.timeMWCol ? parseTimeRange(cellToString(ws.getCell(r, layout.timeMWCol).value)) : {};
-      const timeTF = layout.timeTFCol ? parseTimeRange(cellToString(ws.getCell(r, layout.timeTFCol).value)) : {};
-
-      for (const dc of layout.dayCols) {
-        const raw = cellToString(ws.getCell(r, dc.col).value);
-        if (!raw) continue;
-
-        const groups = parseTeachingGroups(raw);
-        if (subjectFilter) {
-          const matches = groups.some((g) => g.subject.toUpperCase() === subjectFilter.toUpperCase());
-          if (!matches) continue;
-        } else if (groups[0]?.subject) {
-          detectedSubject = groups[0].subject;
+      for (let r = layout.headerRow + 1; r < nextHeaderRow; r++) {
+        const lessonVal = cellToString(ws.getCell(r, layout.lessonCol).value);
+        if (!/^\d+$/.test(lessonVal)) {
+          continue;
         }
+        const lesson = Number(lessonVal);
+        if (lesson > maxLesson) maxLesson = lesson;
 
-        const time = dc.weekday <= 3 ? timeMW : timeTF;
-        periods.push({
-          classId,
-          week: dc.week,
-          weekday: dc.weekday,
-          lesson,
-          groups,
-          raw,
-          startTime: time.startTime,
-          endTime: time.endTime,
-        });
+        const timeMW = layout.timeMWCol ? parseTimeRange(cellToString(ws.getCell(r, layout.timeMWCol).value)) : {};
+        const timeTF = layout.timeTFCol ? parseTimeRange(cellToString(ws.getCell(r, layout.timeTFCol).value)) : {};
+
+        for (const dc of layout.dayCols) {
+          const raw = cellToString(ws.getCell(r, dc.col).value);
+          if (!raw) continue;
+
+          const groups = parseTeachingGroups(raw);
+          if (subjectFilter) {
+            const matches = groups.some((g) => g.subject.toUpperCase() === subjectFilter.toUpperCase());
+            if (!matches) continue;
+          } else if (groups[0]?.subject && !detectedSubject) {
+            detectedSubject = groups[0].subject;
+          }
+
+          const time = dc.weekday <= 3 ? timeMW : timeTF;
+          periods.push({
+            classId,
+            week: dc.week,
+            weekday: dc.weekday,
+            lesson,
+            groups,
+            raw,
+            startTime: time.startTime,
+            endTime: time.endTime,
+          });
+        }
       }
     }
 

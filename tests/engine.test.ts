@@ -86,6 +86,26 @@ describe('Timetable Parser (S1-S3_CL_Lessons_Timetable_2026-2027.xlsx)', () => {
     expect(splitPeriods[0].groups[0].subject).toBe('CL');
     expect(splitPeriods[0].groups[0].teacher).toBeTruthy();
   });
+
+  it('parses the 6-sheet S4-S6 ICT Block 1 & Block 2 stacked timetable workbook', async () => {
+    const ictPath = path.join(ROOT, 'data', 'input', 'S4-S6_ICT_Lessons_Timetable_2026-2027.xlsx');
+    const tt = await parseTimetableWorkbook(fs.readFileSync(ictPath));
+
+    expect(Object.keys(tt.classes)).toEqual([
+      'S4 ICT Block 1',
+      'S4 ICT Block 2',
+      'S5 ICT Block 1',
+      'S5 ICT Block 2',
+      'S6 ICT Block 1',
+      'S6 ICT Block 2',
+    ]);
+    expect(tt.classes['S4 ICT Block 1'].periods).toHaveLength(10);
+    expect(tt.classes['S4 ICT Block 2'].periods).toHaveLength(10);
+    expect(tt.classes['S5 ICT Block 1'].periods).toHaveLength(10);
+    expect(tt.classes['S5 ICT Block 2'].periods).toHaveLength(10);
+    expect(tt.classes['S6 ICT Block 1'].periods).toHaveLength(0);
+    expect(tt.classes['S6 ICT Block 2'].periods).toHaveLength(0);
+  });
 });
 
 describe('Schedule Engine', () => {

@@ -47,5 +47,45 @@
       { "id": "s1-u5", "title": "Unit 5: Image Editing & Multimedia", "periods": 6, "kind": "lesson", "code": "MM" },
       { "id": "s1-t2-rev", "title": "Final Exam Revision", "periods": 4, "kind": "revision", "code": "REV" }
     ]
+  },
+  {
+    "id": "s4-ict-standard",
+    "subject": "ICT – HKDSE Compulsory Part (S.4)",
+    "form": 4,
+    "notes": "Year-long S.4 HKDSE ICT template (Information Processing, Computer Systems, Internet & Spreadsheets/DB)",
+    "items": [
+      { "id": "s4-a1", "title": "Compulsory A: Information Processing & Data Representation", "periods": 16, "kind": "lesson", "code": "A" },
+      { "id": "s4-a2", "title": "Compulsory A: Spreadsheets & Databases", "periods": 20, "kind": "lesson", "code": "DB" },
+      { "id": "s4-t1-rev", "title": "Mid-Year Exam Revision", "periods": 6, "kind": "revision", "code": "REV" },
+      { "id": "s4-b1", "title": "Compulsory B: Computer System Fundamentals", "periods": 18, "kind": "lesson", "code": "B" },
+      { "id": "s4-c1", "title": "Compulsory C: Internet & Its Applications", "periods": 18, "kind": "lesson", "code": "C" },
+      { "id": "s4-t2-rev", "title": "Final Exam Revision", "periods": 8, "kind": "revision", "code": "REV" }
+    ]
+  },
+  {
+    "id": "s5-ict-standard",
+    "subject": "ICT – HKDSE Programming & Electives (S.5)",
+    "form": 5,
+    "notes": "Year-long S.5 HKDSE ICT template (Computational Thinking, Python/SQL, Electives & SBA)",
+    "items": [
+      { "id": "s5-d1", "title": "Compulsory D: Computational Thinking & Algorithms", "periods": 20, "kind": "lesson", "code": "D" },
+      { "id": "s5-d2", "title": "Compulsory D: Programming & Testing", "periods": 20, "kind": "lesson", "code": "PY" },
+      { "id": "s5-t1-rev", "title": "Mid-Year Exam Revision", "periods": 6, "kind": "revision", "code": "REV" },
+      { "id": "s5-e1", "title": "Elective Part: Databases / Web Development", "periods": 24, "kind": "lesson", "code": "EL" },
+      { "id": "s5-sba", "title": "SBA Project Guided Sessions", "periods": 10, "kind": "assignment", "code": "SBA" },
+      { "id": "s5-t2-rev", "title": "Final Exam Revision", "periods": 8, "kind": "revision", "code": "REV" }
+    ]
+  },
+  {
+    "id": "s6-ict-standard",
+    "subject": "ICT – HKDSE Revision & Mock Prep (S.6)",
+    "form": 6,
+    "notes": "S.6 HKDSE ICT completion, SBA submission & Mock Exam preparation",
+    "items": [
+      { "id": "s6-e2", "title": "Elective Completion & Integration", "periods": 16, "kind": "lesson", "code": "EL" },
+      { "id": "s6-sba", "title": "SBA Finalization & Submission", "periods": 8, "kind": "assignment", "code": "SBA" },
+      { "id": "s6-past", "title": "Past Paper Drilling (Paper 1 & Paper 2)", "periods": 24, "kind": "revision", "code": "PP" },
+      { "id": "s6-mock", "title": "Mock Exam Review & Final Revision", "periods": 12, "kind": "revision", "code": "REV" }
+    ]
   }
 ]
