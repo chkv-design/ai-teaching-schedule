@@ -103,8 +103,8 @@ describe('Timetable Parser (S1-S3_CL_Lessons_Timetable_2026-2027.xlsx)', () => {
     expect(tt.classes['S4 ICT Block 2'].periods).toHaveLength(10);
     expect(tt.classes['S5 ICT Block 1'].periods).toHaveLength(10);
     expect(tt.classes['S5 ICT Block 2'].periods).toHaveLength(10);
-    expect(tt.classes['S6 ICT Block 1'].periods).toHaveLength(0);
-    expect(tt.classes['S6 ICT Block 2'].periods).toHaveLength(0);
+    expect(tt.classes['S6 ICT Block 1'].periods).toHaveLength(10);
+    expect(tt.classes['S6 ICT Block 2'].periods).toHaveLength(10);
   });
 });
 

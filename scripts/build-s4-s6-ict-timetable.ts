@@ -63,8 +63,30 @@ const ICT_TIMETABLE: Record<string, ICTSlot[]> = {
     { week: 'B', weekday: 5, lesson: 8, text: 'ICT_B2 / FIO / CP' },
     { week: 'B', weekday: 5, lesson: 9, text: 'ICT_B2 / FIO / CP' },
   ],
-  'S6 ICT Block 1': [],
-  'S6 ICT Block 2': [],
+  'S6 ICT Block 1': [
+    { week: 'A', weekday: 1, lesson: 7, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'A', weekday: 4, lesson: 3, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'A', weekday: 4, lesson: 4, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'A', weekday: 5, lesson: 8, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'A', weekday: 5, lesson: 9, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'B', weekday: 1, lesson: 7, text: 'ICT_B1 / CHBS / W12' },
+    { week: 'B', weekday: 3, lesson: 8, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'B', weekday: 3, lesson: 9, text: 'ICT_B1 / CHBS / CP' },
+    { week: 'B', weekday: 4, lesson: 5, text: 'ICT_B1 / CHBS / B05' },
+    { week: 'B', weekday: 4, lesson: 6, text: 'ICT_B1 / CHBS / B05' },
+  ],
+  'S6 ICT Block 2': [
+    { week: 'A', weekday: 1, lesson: 5, text: 'ICT_B2 / FIO / CP' },
+    { week: 'A', weekday: 1, lesson: 6, text: 'ICT_B2 / FIO / CP' },
+    { week: 'A', weekday: 2, lesson: 6, text: 'ICT_B2 / FIO / W12' },
+    { week: 'A', weekday: 5, lesson: 1, text: 'ICT_B2 / FIO / CP' },
+    { week: 'A', weekday: 5, lesson: 2, text: 'ICT_B2 / FIO / CP' },
+    { week: 'B', weekday: 1, lesson: 8, text: 'ICT_B2 / FIO / CP' },
+    { week: 'B', weekday: 1, lesson: 9, text: 'ICT_B2 / FIO / CP' },
+    { week: 'B', weekday: 3, lesson: 5, text: 'ICT_B2 / FIO / W04' },
+    { week: 'B', weekday: 3, lesson: 6, text: 'ICT_B2 / FIO / W04' },
+    { week: 'B', weekday: 5, lesson: 2, text: 'ICT_B2 / FIO / M1' },
+  ],
 };
 
 type GridRow =
