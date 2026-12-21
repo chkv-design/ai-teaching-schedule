@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays,
+  CalendarRange,
   CheckCircle2,
   Download,
   FileSpreadsheet,
@@ -11,6 +12,7 @@ import {
   Play,
   Save,
   Upload,
+  X,
 } from 'lucide-react';
 import type {
   Annotation,
@@ -59,6 +61,11 @@ export default function ScheduleApp() {
   const [selectedClass, setSelectedClass] = useState<string>('ALL'); // 'ALL' or '3A'
   const [startDate, setStartDate] = useState('2026-09-01');
   const [endDate, setEndDate] = useState('2027-07-18');
+  const [showTermModal, setShowTermModal] = useState(false);
+  const [t1Start, setT1Start] = useState('2026-09-01');
+  const [t1End, setT1End] = useState('2026-12-31');
+  const [t2Start, setT2Start] = useState('2027-01-01');
+  const [t2End, setT2End] = useState('2027-07-18');
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [overrides, setOverrides] = useState<SlotOverride[]>([]);
   const [options, setOptions] = useState<ScheduleOptions>({
@@ -215,6 +222,37 @@ export default function ScheduleApp() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Open Term 1 / Term 2 date editor
+  const openTermDatesModal = () => {
+    const t1 = calendar?.terms.find((t) => t.id === 'T1') ?? calendar?.terms[0];
+    const t2 = calendar?.terms.find((t) => t.id === 'T2') ?? calendar?.terms[1];
+    if (t1) {
+      setT1Start(t1.start);
+      setT1End(t1.end);
+    }
+    if (t2) {
+      setT2Start(t2.start);
+      setT2End(t2.end);
+    }
+    setShowTermModal(true);
+  };
+
+  const handleApplyTermDates = async () => {
+    if (!calendar) return;
+    const updatedTerms = [
+      { id: 'T1', name: 'First Term', start: t1Start, end: t1End },
+      { id: 'T2', name: 'Second Term', start: t2Start, end: t2End },
+    ];
+    const updatedCalendar: CalendarSource = {
+      ...calendar,
+      terms: updatedTerms,
+    };
+    setCalendar(updatedCalendar);
+    setShowTermModal(false);
+    setStatusMsg(`Updated Term dates: T1 (${t1Start} → ${t1End}) · T2 (${t2Start} → ${t2End})`);
+    await runPreview(updatedCalendar);
+  };
 
   // Switch form handler (auto-updates preview for the chosen form)
   const handleFormChange = async (nextForm: Form) => {
@@ -541,8 +579,18 @@ export default function ScheduleApp() {
 
           {/* Date Range */}
           <div className="space-y-2 lg:col-span-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              2. Schedule Window
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                2. Schedule Window
+              </div>
+              <button
+                type="button"
+                onClick={openTermDatesModal}
+                className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+              >
+                <CalendarRange className="h-3 w-3" />
+                Set Term 1 / Term 2 Dates
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -688,6 +736,127 @@ export default function ScheduleApp() {
           </section>
         )}
       </main>
+
+      {/* Term 1 / Term 2 Date Configuration Modal */}
+      {showTermModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Set Term 1 &amp; Term 2 Dates
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Controls which dates belong to Term 1 vs Term 2 in both the preview and Excel sheets.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTermModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Quick Presets */}
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setT1Start('2026-09-01');
+                  setT1End('2026-12-31');
+                  setT2Start('2027-01-01');
+                  setT2End('2027-07-18');
+                }}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Standard (T2 from 1 Jan)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setT1Start('2026-09-01');
+                  setT1End('2027-01-18');
+                  setT2Start('2027-01-19');
+                  setT2End('2027-07-18');
+                }}
+                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-800 hover:bg-blue-100"
+              >
+                S.3 Handover (T2 from 19 Jan)
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="mb-2 font-semibold text-slate-800">Term 1 (T1)</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-0.5 block text-[11px] text-slate-500">Start Date</label>
+                    <input
+                      type="date"
+                      value={t1Start}
+                      onChange={(e) => setT1Start(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[11px] text-slate-500">End Date</label>
+                    <input
+                      type="date"
+                      value={t1End}
+                      onChange={(e) => setT1End(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="mb-2 font-semibold text-slate-800">Term 2 (T2)</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-0.5 block text-[11px] text-slate-500">Start Date</label>
+                    <input
+                      type="date"
+                      value={t2Start}
+                      onChange={(e) => setT2Start(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[11px] text-slate-500">End Date</label>
+                    <input
+                      type="date"
+                      value={t2End}
+                      onChange={(e) => setT2End(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowTermModal(false)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyTermDates}
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Apply Term Dates
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
