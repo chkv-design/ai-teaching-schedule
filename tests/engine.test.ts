@@ -269,6 +269,44 @@ describe('Schedule Engine', () => {
     expect(byDate.get('2027-02-19')).toBe('DB5 (3/3), DB4-5 WS');
     expect(byDate.get('2027-02-22')).toBe('DB4-5 Supp, PY1');
   });
+
+  it('switches automatically between Term 1 and Term 2 timetables based on calendar term dates', async () => {
+    const t1ClPath = path.join(ROOT, 'data', 'input', 'Term1_S1-S3_CL_Lessons_Timetable_2026-2027.xlsx');
+    const t1Tt = await parseTimetableWorkbook(fs.readFileSync(t1ClPath));
+    const t2Tt = await parseTimetableWorkbook(fs.readFileSync(TIMETABLE_PATH));
+    const calendar = buildAcademicCalendar(calendarSource);
+    const s3Seq = sequences.find((s) => s.id === 's3-cl-db-python')!;
+
+    const config: ScheduleConfig = {
+      schemaVersion: 1,
+      name: 'S3 Dual-Term Rotation',
+      form: 3,
+      subjectCode: 'CL',
+      calendarId: '2026-2027',
+      timetableId: 'dual',
+      assignments: ['3A', '3D'].map((classId) => ({
+        classId,
+        sequenceId: s3Seq.id,
+        start: '2026-09-01',
+        end: '2027-07-18',
+      })),
+      sequences: [s3Seq],
+      annotations: [],
+      overrides: [],
+      options: { fillerLabel: 'Revision / Buffer', autoNoHomework: true, autoRevisionBeforeExam: 2 },
+    };
+
+    const generated = generateSchedule(config, calendar, t1Tt, t2Tt);
+    const s3a = generated.classes.find((c) => c.classId === '3A')!;
+    const s3d = generated.classes.find((c) => c.classId === '3D')!;
+
+    // 3D has CL in Term 1 only; 3A has CL in Term 2 only
+    expect(s3d.perTerm.T1).toBeGreaterThan(20);
+    expect(s3d.perTerm.T2 ?? 0).toBe(0);
+    expect(s3a.perTerm.T1 ?? 0).toBe(0);
+    expect(s3a.perTerm.T2).toBeGreaterThan(20);
+    expect(detectTeacherConflicts(generated, t1Tt, t2Tt)).toHaveLength(0);
+  });
 });
 
 describe('Excel Exporter', () => {

@@ -53,7 +53,8 @@ export default function ScheduleApp() {
 
   // Core data sources
   const [calendar, setCalendar] = useState<CalendarSource | null>(null);
-  const [timetable, setTimetable] = useState<TimetableSet | null>(null);
+  const [timetable, setTimetable] = useState<TimetableSet | null>(null); // Term 1 timetable
+  const [term2Timetable, setTerm2Timetable] = useState<TimetableSet | null>(null); // Term 2 timetable
   const [sequencesByForm, setSequencesByForm] = useState<Record<number, SubjectSequence>>({});
 
   // User selections
@@ -81,6 +82,7 @@ export default function ScheduleApp() {
   // File input refs
   const calendarInputRef = useRef<HTMLInputElement>(null);
   const timetableInputRef = useRef<HTMLInputElement>(null);
+  const term2TimetableInputRef = useRef<HTMLInputElement>(null);
   const configInputRef = useRef<HTMLInputElement>(null);
 
   const formClasses = useMemo(
@@ -130,10 +132,12 @@ export default function ScheduleApp() {
     async (
       calOverride?: CalendarSource,
       ttOverride?: TimetableSet,
-      cfgOverride?: ScheduleConfig
+      cfgOverride?: ScheduleConfig,
+      tt2Override?: TimetableSet | null
     ) => {
       const cal = calOverride ?? calendar;
       const tt = ttOverride ?? timetable;
+      const tt2 = tt2Override !== undefined ? tt2Override : term2Timetable;
       const cfg = cfgOverride ?? buildConfig();
       if (!cal || !tt || !cfg) return;
 
@@ -143,7 +147,12 @@ export default function ScheduleApp() {
         const res = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ config: cfg, calendar: cal, timetable: tt }),
+          body: JSON.stringify({
+            config: cfg,
+            calendar: cal,
+            timetable: tt,
+            term2Timetable: tt2 ?? undefined,
+          }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to generate schedule');
@@ -155,7 +164,7 @@ export default function ScheduleApp() {
         setGenerating(false);
       }
     },
-    [calendar, timetable, buildConfig]
+    [calendar, timetable, term2Timetable, buildConfig]
   );
 
   // Load defaults on mount
@@ -169,13 +178,15 @@ export default function ScheduleApp() {
         if (cancelled) return;
 
         const cal = data.calendar as CalendarSource;
-        const tt = data.timetable as TimetableSet;
+        const tt1 = (data.term1Timetable ?? data.timetable) as TimetableSet;
+        const tt2 = (data.term2Timetable ?? data.timetable) as TimetableSet;
         const seqs = data.sequences as SubjectSequence[];
         const byForm: Record<number, SubjectSequence> = {};
         for (const s of seqs) byForm[s.form] = s;
 
         setCalendar(cal);
-        setTimetable(tt);
+        setTimetable(tt1);
+        setTerm2Timetable(tt2);
         setSequencesByForm(byForm);
         const firstStart = cal.terms[0]?.start ?? cal.firstDay;
         const lastEnd = cal.terms[cal.terms.length - 1]?.end ?? cal.lastDay;
@@ -189,7 +200,7 @@ export default function ScheduleApp() {
             schemaVersion: 1,
             name: `S.3 ${initSeq.subject}`,
             form: 3,
-            subjectCode: tt.subject ?? 'CL',
+            subjectCode: tt1.subject ?? 'CL',
             calendarId: cal.schoolYear,
             timetableId: 'active',
             assignments: ['3A', '3B', '3C', '3D', '3E', '3F'].map((classId) => ({
@@ -207,7 +218,7 @@ export default function ScheduleApp() {
               autoRevisionBeforeExam: 2,
             },
           };
-          await runPreview(cal, tt, initCfg);
+          await runPreview(cal, tt1, initCfg, tt2);
         }
       } catch (err) {
         if (!cancelled) {
@@ -282,19 +293,28 @@ export default function ScheduleApp() {
     }
   };
 
-  const handleUploadTimetable = async (file: File) => {
+  const handleUploadTimetable = async (file: File, term: 'T1' | 'T2') => {
     setErrorMsg(null);
-    setStatusMsg('Parsing class timetable...');
+    setStatusMsg(`Parsing Term ${term === 'T1' ? '1' : '2'} timetable...`);
     try {
       const fd = new FormData();
       fd.append('file', file);
       const res = await fetch('/api/parse-timetable', { method: 'POST', body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Timetable upload failed');
-      setTimetable(data.timetable);
-      setStatusMsg(
-        `Loaded timetable: ${data.fileName} (${Object.keys(data.timetable.classes).length} classes)`
-      );
+      if (term === 'T1') {
+        setTimetable(data.timetable);
+        setStatusMsg(
+          `Loaded Term 1 timetable: ${data.fileName} (${Object.keys(data.timetable.classes).length} classes)`
+        );
+        await runPreview(undefined, data.timetable, undefined, undefined);
+      } else {
+        setTerm2Timetable(data.timetable);
+        setStatusMsg(
+          `Loaded Term 2 timetable: ${data.fileName} (${Object.keys(data.timetable.classes).length} classes)`
+        );
+        await runPreview(undefined, undefined, undefined, data.timetable);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Timetable upload failed');
       setStatusMsg(null);
@@ -328,6 +348,7 @@ export default function ScheduleApp() {
           config: cfg,
           calendar,
           timetable,
+          term2Timetable: term2Timetable ?? undefined,
         }),
       });
       if (!res.ok) {
@@ -556,10 +577,15 @@ export default function ScheduleApp() {
                   All S.{form} {form >= 4 ? 'ICT Blocks' : 'Classes'} ({formClasses.join(', ')})
                 </option>
                 {formClasses.map((cid) => {
-                  const cnt = timetable?.classes[cid]?.periods.length ?? 0;
+                  const cnt1 = timetable?.classes[cid]?.periods.length ?? 0;
+                  const cnt2 = term2Timetable?.classes[cid]?.periods.length ?? cnt1;
+                  const label =
+                    cnt1 === cnt2
+                      ? `${cnt1} periods / 2-week cycle`
+                      : `T1: ${cnt1}p / T2: ${cnt2}p`;
                   return (
                     <option key={cid} value={cid}>
-                      {form >= 4 ? cid : `Class ${cid}`} ({cnt} periods / 2-week cycle)
+                      {form >= 4 ? cid : `Class ${cid}`} ({label})
                     </option>
                   );
                 })}
@@ -672,7 +698,7 @@ export default function ScheduleApp() {
 
             <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
               <div className="truncate">
-                <span className="font-semibold text-slate-800">Timetable:</span>{' '}
+                <span className="font-semibold text-slate-800">Term 1 Timetable:</span>{' '}
                 <span className="text-emerald-700">
                   {timetable ? `${Object.keys(timetable.classes).length} classes (${timetable.subject})` : 'None'}
                 </span>
@@ -683,7 +709,7 @@ export default function ScheduleApp() {
                 className="ml-2 inline-flex shrink-0 items-center gap-1 rounded bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-300 hover:bg-slate-100"
               >
                 <Upload className="h-3 w-3" />
-                .xlsx
+                T1 .xlsx
               </button>
               <input
                 ref={timetableInputRef}
@@ -692,7 +718,37 @@ export default function ScheduleApp() {
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) handleUploadTimetable(f);
+                  if (f) handleUploadTimetable(f, 'T1');
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
+              <div className="truncate">
+                <span className="font-semibold text-slate-800">Term 2 Timetable:</span>{' '}
+                <span className="text-emerald-700">
+                  {term2Timetable
+                    ? `${Object.keys(term2Timetable.classes).length} classes (${term2Timetable.subject})`
+                    : 'Same as Term 1'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => term2TimetableInputRef.current?.click()}
+                className="ml-2 inline-flex shrink-0 items-center gap-1 rounded bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 shadow-xs ring-1 ring-slate-300 hover:bg-slate-100"
+              >
+                <Upload className="h-3 w-3" />
+                T2 .xlsx
+              </button>
+              <input
+                ref={term2TimetableInputRef}
+                type="file"
+                accept=".xlsx"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleUploadTimetable(f, 'T2');
                   e.target.value = '';
                 }}
               />

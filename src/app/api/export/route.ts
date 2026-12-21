@@ -14,6 +14,7 @@ interface ExportBody {
   config?: ScheduleConfig;
   calendar?: CalendarSource;
   timetable?: TimetableSet;
+  term2Timetable?: TimetableSet;
 }
 
 export async function POST(request: Request) {
@@ -40,7 +41,12 @@ export async function POST(request: Request) {
     }
 
     const academicCalendar = buildAcademicCalendar(body.calendar);
-    const schedule = generateSchedule(body.config, academicCalendar, body.timetable);
+    const schedule = generateSchedule(
+      body.config,
+      academicCalendar,
+      body.timetable,
+      body.term2Timetable
+    );
 
     const classIds = body.mode === 'single' && body.classId ? [body.classId] : undefined;
     const buf = await exportScheduleWorkbook(schedule, { classIds });

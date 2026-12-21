@@ -190,7 +190,8 @@ export function formatPeriodSlots(periods: ScheduledPeriod[]): string {
 export function generateSchedule(
   config: ScheduleConfig,
   calendar: AcademicCalendar,
-  timetable: TimetableSet
+  timetable: TimetableSet,
+  term2Timetable?: TimetableSet
 ): GeneratedSchedule {
   const globalWarnings: string[] = [];
   const allAnnotations: Annotation[] = [...config.annotations];
@@ -231,13 +232,18 @@ export function generateSchedule(
       continue;
     }
 
-    // Resolve class timetable periods (allow config.timetableOverrides for 0-period classes like 3D-3F)
+    // Resolve class timetable periods per term (allow config.timetableOverrides for manual overrides)
     const overrideSlots = config.timetableOverrides?.[classId];
-    const basePeriods: Pick<ClassPeriod, 'week' | 'weekday' | 'lesson'>[] = overrideSlots
+    const t1Periods: Pick<ClassPeriod, 'week' | 'weekday' | 'lesson'>[] = overrideSlots
       ? overrideSlots
       : (timetable.classes[classId]?.periods ?? []);
+    const t2Periods: Pick<ClassPeriod, 'week' | 'weekday' | 'lesson'>[] = overrideSlots
+      ? overrideSlots
+      : term2Timetable
+        ? (term2Timetable.classes[classId]?.periods ?? [])
+        : t1Periods;
 
-    if (basePeriods.length === 0) {
+    if (t1Periods.length === 0 && t2Periods.length === 0) {
       warnings.push(`Class ${classId} has 0 scheduled periods in the timetable.`);
     }
 
@@ -277,7 +283,8 @@ export function generateSchedule(
       const dayPeriods: ScheduledPeriod[] = [];
 
       if (isTeachingDayForForm(day, config.form) && day.cycleDay) {
-        const matched = basePeriods
+        const activePeriods = day.termId === 'T2' ? t2Periods : t1Periods;
+        const matched = activePeriods
           .filter(
             (p) => p.week === day.cycleDay!.week && p.weekday === day.cycleDay!.weekday
           )
@@ -529,17 +536,19 @@ export function generateSchedule(
  */
 export function detectTeacherConflicts(
   schedule: GeneratedSchedule,
-  timetable: TimetableSet
+  timetable: TimetableSet,
+  term2Timetable?: TimetableSet
 ): TeacherConflict[] {
   const map = new Map<string, { date: ISODate; lesson: number; teacher: string; classes: Set<string> }>();
 
   for (const cs of schedule.classes) {
-    const tt = timetable.classes[cs.classId];
-    if (!tt) continue;
-
     for (const entry of cs.entries) {
       const day = schedule.calendar.byDate.get(entry.date);
       if (!day?.cycleDay) continue;
+
+      const activeSet = term2Timetable && day.termId === 'T2' ? term2Timetable : timetable;
+      const tt = activeSet.classes[cs.classId];
+      if (!tt) continue;
 
       for (const sp of entry.periods) {
         if (sp.source !== 'timetable') continue;

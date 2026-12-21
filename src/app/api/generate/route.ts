@@ -9,6 +9,7 @@ interface GenerateBody {
   config: ScheduleConfig;
   calendar: CalendarSource;
   timetable: TimetableSet;
+  term2Timetable?: TimetableSet;
 }
 
 export async function POST(request: Request) {
@@ -23,8 +24,17 @@ export async function POST(request: Request) {
 
     const academicCalendar = buildAcademicCalendar(body.calendar);
     const calendarSummary = summarizeCalendar(academicCalendar);
-    const schedule = generateSchedule(body.config, academicCalendar, body.timetable);
-    const conflicts = detectTeacherConflicts(schedule, body.timetable);
+    const schedule = generateSchedule(
+      body.config,
+      academicCalendar,
+      body.timetable,
+      body.term2Timetable
+    );
+    const conflicts = detectTeacherConflicts(
+      schedule,
+      body.timetable,
+      body.term2Timetable
+    );
 
     // Strip non-JSON Map (`byDate`) while keeping `source` and `days`
     return NextResponse.json({
